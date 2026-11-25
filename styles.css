@@ -1,0 +1,69 @@
+:root {
+  --bg: #10172e;
+  --panel: #111831;
+  --card: #161f3d;
+  --border: #26315a;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #f472b6;
+  --accent-2: #60a5fa;
+  --good: #34d399;
+  --radius: 10px;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+  color-scheme: dark;
+}
+
+*
+{
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body
+{
+    overflow: hidden;
+    background: var(--bg);
+    font-family: var(--font);
+    color: var(--text);
+    font-size: 14px;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    height: 100vh;
+    height: 100dvh;
+
+    .left {
+        position: relative;
+        overflow: hidden;
+        min-width: 0;
+    }
+
+    .right {
+        background-color: var(--panel);
+        border-left: 1px solid var(--border);
+        overflow-y: auto;
+        padding: 1rem;
+        font-size: 16px;
+    }
+}
+
+.webgl
+{
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+    background: radial-gradient(circle at 50% 45%, #18224a 20%, var(--bg) 70%);
+}
+
+.panel {
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
