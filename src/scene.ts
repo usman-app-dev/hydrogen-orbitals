@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { CSS2DRenderer } from 'three/examples/jsm/Addons.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';;
 
-export class StarterScene {
+export class Scene {
 
   private readonly container: HTMLElement;
   private readonly sizes = { width: 0, height: 0 };
@@ -11,8 +10,6 @@ export class StarterScene {
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly controls: OrbitControls;
-  private readonly ambientLight: THREE.AmbientLight;
-  private readonly directionalLight: THREE.DirectionalLight;
 
   constructor() {
     const canvas = document.querySelector<HTMLCanvasElement>('canvas.webgl');
@@ -25,28 +22,38 @@ export class StarterScene {
 
     this.scene = new THREE.Scene()
 
-    //////////////// *** Lights *** ////////////////
-    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.6)
-    this.directionalLight = new THREE.DirectionalLight(0xffffff, 1.6)
-    this.directionalLight.position.set(3, 4, 5);
+    //////////////// *** Rotating orange cube of dots (particles) *** ////////////////
+    const count = 100_000;
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < positions.length; i++) {
+      positions[i] = (Math.random() - 0.5) * 3;
+    }
+
+    const bufferGeometry = new THREE.BufferGeometry();
+    bufferGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+    const material = new THREE.PointsMaterial({ color: 0xff8a3d, size: 0.01 });
+    material.transparent = true;
+    material.depthWrite = false;
+    material.blending = THREE.AdditiveBlending;
+
+    const mesh = new THREE.Points(bufferGeometry, material);
+
+    this.scene.add(mesh);
 
     //////////////// *** Cameras *** ////////////////
-    this.camera = new THREE.PerspectiveCamera(40, this.sizes.width / this.sizes.height, 0.1, 100);
+    this.camera = new THREE.PerspectiveCamera(75, this.sizes.width / this.sizes.height, 0.1, 100);
+    this.camera.position.z = 3;
 
     //////////////// *** Controls *** ////////////////
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
+    this.controls.autoRotate = true;
 
     //////////////// *** Renderer *** ////////////////
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer = new THREE.WebGLRenderer({ canvas: canvas });
     this.renderer.setSize(this.sizes.width, this.sizes.height, false)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-
-
-    this.scene.add(
-      this.ambientLight,
-      this.directionalLight
-    );
 
     // window.addEventListener('resize', this.onResize);
     new ResizeObserver(this.onResize).observe(this.container);

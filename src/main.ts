@@ -1,3 +1,3 @@
-import { StarterScene } from "./scene";
+import { Scene } from "./scene";
 
-new StarterScene();
+new Scene();
