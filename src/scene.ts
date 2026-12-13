@@ -24,7 +24,7 @@ export class Scene {
     this.scene = new THREE.Scene()
 
     //////////////// *** Rotating orange cube of dots (particles) *** ////////////////
-    const count = 100_000;
+    const count = 100_0;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < positions.length; i++) {
       positions[i] = (Math.random() - 0.5) * 3;

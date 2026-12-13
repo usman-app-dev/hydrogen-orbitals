@@ -1,71 +1,168 @@
-# Three.js Core Concepts: Geometry, Material, Mesh, Texture, Scene, Camera, Renderer
+<!-- # Hydrogen Orbitals
 
-## Geometry
-The shape data — a set of vertices (points in 3D space) and how they connect to form faces. Geometry defines *what form* an object has (a cube, sphere, custom shape) but has no color, texture, or appearance information.
+A Three.js project that renders hydrogen orbitals, it represents where the electron is likely to be found for any $n, l, m$.
 
-## Material
-Defines how a surface looks and reacts to light — color, shininess, transparency, whether it's affected by lighting at all. The material doesn't know anything about shape; it just describes surface properties.
+We draw a point cloud: dots are dense where the electron is likely to be found and sparse where it isn't. This is the "electron cloud" picture.
 
-Examples: `MeshBasicMaterial` (unlit, flat color), `MeshStandardMaterial` (realistic, responds to light)
+Each dot is a random position drawn with probability proportional to $\lvert\psi\rvert^2$. That's the Born rule: if you prepared 100,000 hydrogen atoms in the same state and measured each electron's position once, you'd get a cloud of points like this. Each dot is one simulated measurement.
 
-## Mesh
-The actual object you put in your scene. It's the combination of geometry (shape) + material (appearance) into a single renderable entity. You can also position, rotate, and scale a mesh.
+- Nodes show up as dark gaps because few dots ever land there. You don't have to draw them.
+- The brightness of a region (with additive blending in Step 9) reflects how much probability it holds.
+- You never pick an arbitrary cutoff, as you would for an isosurface.
 
-Think of it like: geometry = the sculpture's form, material = the paint/finish, mesh = the finished, displayed piece.
+How do we generate points with density $\lvert\psi\rvert^2$?
 
-## Texture
-An image (or procedurally generated data) applied to a material's surface to add detail — like a photo wrapped onto a 3D shape — without needing extra geometry. Textures can control color (`map`), bumpiness (`normalMap`/`bumpMap`), shininess (`roughnessMap`), and more. They're loaded and then assigned to a material property.
+Answer: Factorise and use inverse-transform sampling (what this project does).
 
-The texture is just image data; the material is what tells Three.js *how* to use that image (as base color, as a bump map, as roughness, etc.) and how it should respond to lighting.
+Because $$p(r,\theta,\phi) = \underbrace{r^2R_{nl}^2}_{p(r)}\;\underbrace{\left[P_l^{\lvert m\rvert}(\cos\theta)\right]^2\sin\theta}_{p(\theta)}\;\underbrace{\Phi_m(\phi)^2}_{p(\phi)},$$
 
-## Scene
-The container that holds everything — meshes, lights, cameras (as objects, though the camera itself isn't rendered). Think of it as the "world" or stage.
+you can draw $r$, $\theta$ and $\phi$ independently, each from a 1D table. Every draw produces a point, the points are independent of each other, and the result is exact up to the resolution of the table. It's also fast: hundreds of thousands of points in milliseconds.
 
-## Camera
-Defines the viewpoint you're rendering from. `PerspectiveCamera` (mimics human eye, realistic depth) is most common; `OrthographicCamera` (no perspective distortion, used for 2D-style or CAD views) is the other main type.
+This method only works because hydrogen separates. A multi-electron atom wouldn't allow it.
 
-## Renderer
-Takes the scene + camera and actually draws pixels to the screen (usually onto a `<canvas>`), using WebGL under the hood.
+# Hydrogen Atom Solution
 
-## Light
-Materials like `MeshStandardMaterial` need light sources to be visible at all (unlike `MeshBasicMaterial`, which ignores lighting).
+The full hydrogen wavefunction is
 
-Types:
-- `AmbientLight` — uniform, no direction/shadows
-- `DirectionalLight` — sun-like, parallel rays
-- `PointLight` — bulb-like, radiates from a point
-- `SpotLight` — cone-shaped
+$$\psi_{nlm}(r,\theta,\phi) = R_{nl}(r)\,Y_l^m(\theta,\phi)$$
 
-## Object3D
-The base class that `Mesh`, `Light`, `Camera`, and `Group` all inherit from. It's what gives every object `.position`, `.rotation`, `.scale`, and parent/child relationships — this is what forms the **scene graph**.
+The radial function (modern convention)
+$$R_{nl}(r) = \sqrt{\left(\frac{2}{na_0}\right)^3 \frac{(n-l-1)!}{2n\,(n+l)!}}\; e^{-r/na_0}\left(\frac{2r}{na_0}\right)^{l} L_{n-l-1}^{(2l+1)}\!\left(\frac{2r}{na_0}\right)$$
 
-## Group
-A way to bundle multiple objects so they can be moved/rotated/scaled together as one unit.
+Here $a_0$ is the Bohr radius, $n = 1, 2, 3, \dots$ and $l = 0, 1, \dots, n-1$.
 
-## Animation Loop
-Three.js doesn't auto-update the screen — you need a render loop that re-draws every frame, typically via `requestAnimationFrame`.
+- $e^{-r/na_0}$ makes the function decay at large $r$.
+- $(2r/na_0)^l$ gives the behavior near the origin. This comes from the centrifugal barrier.
+- $L_{n-l-1}^{(2l+1)}$ is a polynomial of degree $n-l-1$.
 
-## Raycaster
-Used for detecting mouse clicks/hovers on 3D objects — casts an invisible ray from the camera through the mouse position to see what it intersects.
 
-## Controls (e.g., OrbitControls)
-Not built into core Three.js but part of the standard examples — lets users rotate/zoom/pan the camera with mouse/touch input.
+The spherical harmonics
+$$Y_l^m(\theta,\phi) = (-1)^m\sqrt{\frac{2l+1}{4\pi}\,\frac{(l-m)!}{(l+m)!}}\;P_l^m(\cos\theta)\,e^{im\phi}$$
 
-## UV Mapping
-The coordinate system (U, V instead of X, Y) that tells Three.js how a 2D texture image wraps onto a 3D geometry's surface. Built-in geometries have UVs generated automatically; custom geometries need them defined manually.
+This formula is for $m \ge 0$. Negative $m$ comes from
 
-## BufferGeometry
-The modern, efficient way geometry data is actually stored under the hood (typed arrays for vertex positions, normals, UVs). All built-in geometries are `BufferGeometry` now — you'll see this if you ever build custom geometry from scratch.
+$$Y_l^{-m} = (-1)^m\,\big(Y_l^m\big)^*$$
 
-## How It All Fits Together
+The associated Legendre functions are built from the ordinary Legendre polynomials:
 
-```
-Scene
- ├─ Mesh (Geometry + Material, possibly with Texture)
- ├─ Light
- ├─ Group
- │   └─ Mesh, Mesh, ...
- └─ Camera (viewpoint)
+$$P_l^m(x) = (1-x^2)^{m/2}\,\frac{d^m}{dx^m}P_l(x), \qquad P_l(x) = \frac{1}{2^l\,l!}\frac{d^l}{dx^l}(x^2-1)^l$$
 
-Renderer draws (Scene + Camera) → Canvas, every frame via the Animation Loop
-```
+- $e^{im\phi}$ carries the $z$-component of angular momentum, $L_z = m\hbar$. Requiring the function to be single-valued forces $m$ to be an integer.
+- $P_l^m(\cos\theta)$ sets the shape in $\theta$. It has $l - |m|$ nodes in $\theta$ (cones), and the $\phi$ part gives $|m|$ nodal planes in the real combinations.
+- The square root normalizes $Y_l^m$ over the sphere: $\int |Y_l^m|^2 \sin\theta\, d\theta\, d\phi = 1$.
+
+The full wavefunction
+
+Putting the two parts together:
+
+$$\psi_{nlm}(r,\theta,\phi) = \sqrt{\left(\frac{2}{na_0}\right)^3 \frac{(n-l-1)!}{2n\,(n+l)!}}\;\sqrt{\frac{2l+1}{4\pi}\,\frac{(l-m)!}{(l+m)!}}\;(-1)^m\, e^{-r/na_0}\left(\frac{2r}{na_0}\right)^{l} L_{n-l-1}^{(2l+1)}\!\left(\frac{2r}{na_0}\right) P_l^m(\cos\theta)\,e^{im\phi}$$
+
+The quantum numbers run over $n = 1, 2, 3,\dots$, then $l = 0,\dots,n-1$, then $m = -l,\dots,l$. These states are orthonormal:
+
+$$\int \psi_{nlm}^*\,\psi_{n'l'm'}\; r^2\sin\theta\,dr\,d\theta\,d\phi = \delta_{nn'}\delta_{ll'}\delta_{mm'}$$
+
+The energy depends only on $n$: $E_n = -13.6\text{ eV}/n^2$. So each level has $n^2$ degenerate states. -->
+
+# Hydrogen Orbitals
+
+A Three.js viewer that shows where the electron in a hydrogen atom is likely to be, for any state $n, l, m$ (the app goes up to $n = 7$).
+
+## What you are looking at
+
+The orbital is drawn as a cloud of points. Each point is a random position drawn with probability density $\lvert\psi\rvert^2$ (the Born rule). Think of each dot as one measurement of the electron's position, taken on a fresh atom prepared in the same state. Dots are dense where the electron is likely to be and sparse where it is not.
+
+- **Nodes draw themselves.** $\psi = 0$ on a node, so no points land there and it appears as a gap.
+- **Brightness adds up along your line of sight.** Points are blended additively, so each pixel shows all the probability in front of and behind it. Outer shells can hide the inner radial nodes. The cutaway view removes the near half of the cloud to reveal them.
+- **No arbitrary cut-off.** Unlike an isosurface, the picture does not depend on a chosen threshold.
+
+**Colours** show the sign or phase of $\psi$:
+
+- Real basis: orange where $\psi > 0$, blue where $\psi < 0$.
+- Complex basis: the hue is the phase of $\psi$, which goes $m$ times around the colour wheel as you circle the $z$ axis.
+
+## How the points are generated
+
+In spherical coordinates the volume element is $dV = r^2\sin\theta\,dr\,d\theta\,d\phi$. So the probability density over $(r, \theta, \phi)$ is $\lvert\psi\rvert^2 r^2\sin\theta$, and for hydrogen it splits into three independent factors:
+
+$$p(r,\theta,\phi) \;\propto\; \underbrace{r^2 R_{nl}(r)^2}_{p(r)} \;\cdot\; \underbrace{P_l^{\lvert m\rvert}(\cos\theta)^2\sin\theta}_{p(\theta)} \;\cdot\; \underbrace{\lvert\Phi_m(\phi)\rvert^2}_{p(\phi)}$$
+
+So $r$, $\theta$ and $\phi$ can each be drawn on their own, from a 1D distribution, by **inverse-transform sampling**:
+
+1. Evaluate the density on a fine grid and accumulate it into a cumulative distribution $F$ that runs from 0 to 1.
+2. Draw $u$ uniformly from $[0, 1)$.
+3. Find the $x$ where $F(x) = u$, using binary search and linear interpolation.
+
+Every draw gives a point, and the points are independent. The result is exact up to the grid resolution, with no rejection sampling and no Markov chains.
+
+The two extra factors matter. Without $r^2$, the cloud collapses toward the nucleus. If you draw $\theta$ uniformly instead of with weight $\sin\theta$, points pile up at the poles.
+
+**Why this works:** hydrogen has one electron in a spherically symmetric potential, which makes $\psi$ a product of separate $r$, $\theta$ and $\phi$ parts. Hydrogen-like ions (He⁺, Li²⁺) separate in the same way. In a many-electron atom, the exact wavefunction depends on all the electrons at once and does not separate.
+
+## The wavefunctions
+
+**Units.** Lengths are in Bohr radii, $a_0 \approx 0.529$ Å. The code uses atomic units, so $a_0 = 1$.
+
+**Quantum numbers.** $n = 1, 2, 3, \dots$, then $l = 0, \dots, n-1$, then $m = -l, \dots, l$.
+
+$$\psi_{nlm}(r,\theta,\phi) = R_{nl}(r)\,Y(\theta,\phi)$$
+
+### Radial part
+
+With $\rho = 2r/(n a_0)$:
+
+$$R_{nl}(r) = \sqrt{\left(\frac{2}{n a_0}\right)^3 \frac{(n-l-1)!}{2n\,(n+l)!}}\; e^{-\rho/2}\,\rho^l\, L_{n-l-1}^{(2l+1)}(\rho)$$
+
+- $e^{-\rho/2}$ makes $R$ decay far from the nucleus.
+- $\rho^l$ keeps the electron away from the nucleus when $l > 0$ (the centrifugal barrier).
+- $L_{n-l-1}^{(2l+1)}$ is a generalised Laguerre polynomial of degree $n-l-1$, giving $n-l-1$ radial nodes. This is the modern convention, where $L_1^{(\alpha)}(x) = 1 + \alpha - x$. Older texts use a different one, which needs a different prefactor.
+
+### Angular part
+
+$$Y(\theta,\phi) = N_{l\lvert m\rvert}\;P_l^{\lvert m\rvert}(\cos\theta)\;\Phi_m(\phi), \qquad N_{l\lvert m\rvert} = \sqrt{\frac{2l+1}{4\pi}\,\frac{(l-\lvert m\rvert)!}{(l+\lvert m\rvert)!}}$$
+
+The associated Legendre functions are defined for $m \ge 0$ as
+
+$$P_l^m(x) = (1-x^2)^{m/2}\,\frac{d^m}{dx^m}P_l(x), \qquad P_l(x) = \frac{1}{2^l\,l!}\,\frac{d^l}{dx^l}(x^2-1)^l$$
+
+$P_l^{\lvert m\rvert}(\cos\theta)$ has $l - \lvert m\rvert$ zeros, each a cone around the $z$ axis. When $l - \lvert m\rvert$ is odd, one of these zeros is at $\theta = 90°$, the $xy$-plane.
+
+The app offers two choices of $\Phi_m$:
+
+| Basis | $\Phi_m(\phi)$ | $p(\phi)$ | Shape |
+|---|---|---|---|
+| **Complex**: $Y_l^m$, states with $L_z = m\hbar$ | $e^{im\phi}$ | uniform | rings and doughnuts around $z$ |
+| **Real**: $p_x$, $d_{xy}$, $d_{z^2}$, … | $\sqrt2\cos(m\phi)$ if $m>0$<br>$1$ if $m=0$<br>$\sqrt2\sin(\lvert m\rvert\phi)$ if $m<0$ | $\Phi_m^2$ | lobes, with $\lvert m\rvert$ nodal planes through $z$ |
+
+Each real orbital combines $Y_l^{m}$ and $Y_l^{-m}$. It has the same $n$, $l$ and energy as they do, but no definite $L_z$. In both bases the states are orthonormal:
+
+$$\int \psi_{nlm}^*\,\psi_{n'l'm'}\,dV = \delta_{nn'}\,\delta_{ll'}\,\delta_{mm'}$$
+
+> **Sign convention.** Many textbooks include an extra factor $(-1)^m$, the Condon–Shortley phase. This project leaves it out so that the positive lobe of $p_x$ points along $+x$. With this choice, $Y_l^{-m} = (Y_l^m)^*$. The sign never changes $\lvert\psi\rvert^2$, only the colours.
+
+
+Energy: $E_n = -13.6\text{ eV}/n^2$ (the code uses $-13.605693$ eV). It depends only on $n$, so each level holds $n^2$ states, or $2n^2$ with spin. 
+
+## Computing the polynomials: three-term recurrences
+ 
+The explicit formulas for $L_k^{(\alpha)}$ and $P_l^m$ contain large factorials and alternating sums that nearly cancel, which wastes precision. A better way is a **three-term recurrence**: start from the first two members of the family, then build each next one from the two before it. This is accurate, needs no factorials and costs only $k$ steps. It works because both families are built from orthogonal polynomials, and every family of orthogonal polynomials obeys such a recurrence.
+ 
+**Generalised Laguerre** (step up in degree $k$; $\alpha$ fixed):
+ 
+$$L_0^{(\alpha)}(x) = 1, \qquad L_1^{(\alpha)}(x) = 1 + \alpha - x$$
+ 
+$$(k+1)\,L_{k+1}^{(\alpha)}(x) = (2k+1+\alpha-x)\,L_k^{(\alpha)}(x) - (k+\alpha)\,L_{k-1}^{(\alpha)}(x)$$
+ 
+**Associated Legendre** (step up in $l$; $m \ge 0$ fixed):
+ 
+$$P_m^m(x) = (2m-1)!!\,(1-x^2)^{m/2}, \qquad P_{m+1}^m(x) = (2m+1)\,x\,P_m^m(x)$$
+ 
+$$(l-m)\,P_l^m(x) = (2l-1)\,x\,P_{l-1}^m(x) - (l+m-1)\,P_{l-2}^m(x)$$
+ 
+Here $(2m-1)!! = 1 \cdot 3 \cdot 5 \cdots (2m-1)$, and it equals 1 when $m = 0$. The starting value has no $(-1)^m$, which matches the sign convention above.
+ 
+**Worked examples**
+ 
+- $L_2^{(0)}(1)$: $L_0 = 1$ and $L_1 = 0$, so $2L_2 = 2\cdot 0 - 1\cdot 1$, which gives $L_2 = -0.5$.
+- $P_2^0(0.5)$: $P_0^0 = 1$ and $P_1^0 = 0.5$, so $2P_2^0 = 3 \cdot 0.5 \cdot 0.5 - 1 \cdot 1$, which gives $P_2^0 = -0.125$.
+ 
+In the code, these are `laguerre` and `associatedLegendre` in `src/physics/special.ts`. To avoid overflow, the factorials in the normalisation prefactors are computed as logarithms (`logFactorial`).
