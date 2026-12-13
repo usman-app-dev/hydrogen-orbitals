@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   // Relative base so the build works on GitHub Pages under /<repo-name>/.
   base: './',
+  root: 'src/',
   build: {
     target: 'es2022',
     sourcemap: true,
