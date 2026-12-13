@@ -1,8 +1,12 @@
 import { test, expect, describe } from 'vitest';
-import { associatedLegendre } from './special-functions';
+import { associatedLegendre, laguerre } from './special-functions';
 
 
 describe('Special Functions', () => {
+  test('laguerre: k = 2, alpha = 0, x = 1', () => {
+    expect(laguerre(2, 0, 1)).toBe(-0.5);
+  })
+
   test('associatedLegendre: l = 2, m = 0, x = 0.5', () => {
     expect(associatedLegendre(2, 0, 0.5)).toBe(-0.125);
   })

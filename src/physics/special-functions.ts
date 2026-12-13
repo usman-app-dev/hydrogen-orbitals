@@ -1,4 +1,4 @@
-export function laguerre(alpha: number, k: number, x: number): number {
+export function laguerre(k: number, alpha: number, x: number): number {
   if (k === 0) return 1;
 
   let previous: number = 1;
