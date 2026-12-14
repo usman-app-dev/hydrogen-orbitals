@@ -24,10 +24,11 @@ export class Scene {
     this.scene = new THREE.Scene()
 
     const bufferGeometry = new THREE.BufferGeometry();
-    const positions = generateOrbitals(4, 2, 0, 'complex', 30000, mulberry32(7));
+    const { positions, colors } = generateOrbitals(2, 1, 0, 'complex', 30000, mulberry32(7));
     bufferGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    bufferGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
-    const material = new THREE.PointsMaterial({ color: 0xff8a3d, size: 0.005 });
+    const material = new THREE.PointsMaterial({ vertexColors: true, size: 0.005 });
     material.transparent = true;
     material.depthWrite = false;
     material.blending = THREE.AdditiveBlending;

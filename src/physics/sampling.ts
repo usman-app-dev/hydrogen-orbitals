@@ -1,4 +1,6 @@
 import { radialExtent, radialFactor, polarFactor, azimuthalFactor, isValid } from "./hydrogen";
+import { Color } from 'three';
+
 
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -11,17 +13,43 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-export function generateOrbitals(n: number, l: number, m: number, basis: 'real' | 'complex' = 'complex', dotCount: number, randomGenerator: () => number): Float32Array {
+export function generateOrbitals(n: number, l: number, m: number, basis: 'real' | 'complex', dotCount: number, randomGenerator: () => number) {
   if (!isValid(n, l, m)) throw new Error('Invalid quantum numbers');
   const points = new Float32Array(dotCount * 3);
+  const colors = new Float32Array(dotCount * 3);
   const radial_distribution = new TabulatedDistribution(0, radialExtent(n), 4096, r => (r ** 2) * radialFactor(n, l, r) ** 2);
   const polar_distribution = new TabulatedDistribution(0, Math.PI, 2048, theta => (polarFactor(l, Math.abs(m), Math.cos(theta)) ** 2) * Math.sin(theta) );
   const azimuthal_distribution = new TabulatedDistribution(0, 2 * Math.PI, 2048, phi => azimuthalFactor(basis, m, phi) ** 2);
+  const orange = new Color().setHex(0xff8a3d);
+  const blue = new Color().setHex(0x3da5ff);
+  let color = new Color().setHSL(0, 0.9, 0.55);
 
   for (let i = 0; i < dotCount * 3; i += 3) {
     const r = radial_distribution.quantile(randomGenerator());
     const theta = polar_distribution.quantile(randomGenerator());
     const phi = azimuthal_distribution.quantile(randomGenerator());
+    const isPositive: boolean = radialFactor(n, l, r) * polarFactor(l, Math.abs(m), Math.cos(theta)) * azimuthalFactor(basis, m , phi) >= 0;
+
+    if (basis === 'real') {
+      if (isPositive) {
+        // orange
+        colors[i] = orange.r;
+        colors[i + 1] = orange.g;
+        colors[i + 2] = orange.b;
+      } else {
+        // blue
+        colors[i] = blue.r;
+        colors[i + 1] = blue.g;
+        colors[i + 2] = blue.b;
+      }
+    } else {
+      const phase: number = m * phi + (isPositive ? 0 : Math.PI);
+      const hue = phase / (2 * Math.PI);
+      color = new Color().setHSL(hue, 0.9, 0.55);
+      colors[i] = color.r;
+      colors[i + 1] = color.g;
+      colors[i + 2] = color.b;
+    }
 
     const x = r * Math.sin(theta) * Math.cos(phi);
     const y = r * Math.sin(theta) * Math.sin(phi);
@@ -32,8 +60,9 @@ export function generateOrbitals(n: number, l: number, m: number, basis: 'real' 
     points[i + 2] = -y;
   }
 
-  const extent =  radial_distribution.quantile(0.995)
-  return points.map(x => x / extent);
+  const extent = radial_distribution.quantile(0.995);
+  const positions = points.map(x => x / extent)
+  return { positions, colors, extent };
 }
 
 export class TabulatedDistribution {

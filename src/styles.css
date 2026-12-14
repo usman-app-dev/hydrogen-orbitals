@@ -33,6 +33,14 @@ body
         position: relative;
         overflow: hidden;
         min-width: 0;
+
+        .hint {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            color: lightslategray;
+            font-family: verdana;
+        }
     }
 
     .right {
