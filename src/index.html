@@ -13,13 +13,38 @@
             <canvas class="webgl"></canvas>
             <p class="hint">Drag to orbit · Scroll to zoom</p>
         </div>
-        <div class="right">
-            <aside class="panel">
-                <header>
-                  <h1>Control Panel</h1>
-                </header>
-            </aside>
-        </div>
+        <aside class="right">
+            <h1>Control Panel</h1>
+            <section>
+                <h2>Quantum numbers</h2>
+                <div class="qn">
+                    <label>n <select id="select-n"></select></label>
+                    <label>l <select id="select-l"></select></label>
+                    <label>m <select id="select-m"></select></label>
+                </div>
+                <div class="basis">Basis
+                    <div class="toggle" role="radiogroup" aria-label="Basis">
+                        <label><input type="radio" name="basis" value="real" checked />Real</label>
+                        <label><input type="radio" name="basis" value="complex" />Complex</label>
+                    </div>
+                </div>
+                <p id="colour-hint">Colour shows the phase of ψ: orange/blue for the sign of real orbitals, a hue wheel for e<sup>imφ</sup> in the complex basis.</p>
+            </section>
+
+            <section>
+                <h2>Display</h2>
+                <label>Points <output id="point-count-value"></output>
+                    <input id="point-count" type="range" min="10000" max="300000" step="10000" />
+                </label>
+                <label>Point size
+                    <input id="point-size" type="range" min="0.5" max="3" step="0.2" value="1" />
+                </label>
+                <label>Brightness
+                    <input id="brightness" type="range" min="0.3" max="2" step="0.05" value="1" />
+                </label>
+                <label><input id="auto-rotate" type="checkbox" checked /> Auto-rotate</label>
+            </section>
+        </aside>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

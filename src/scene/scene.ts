@@ -25,13 +25,13 @@ export class Scene {
 
     this.scene = new THREE.Scene()
 
-    const dotCount = 30000
+    const dotCount = 120000
     const bufferGeometry = new THREE.BufferGeometry();
-    const { positions, colors } = generateOrbitals(2, 1, 0, 'complex', dotCount, mulberry32(7));
+    const { positions, colors } = generateOrbitals(3, 2, 0, 'real', dotCount, mulberry32(7));
     bufferGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     bufferGeometry.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
 
-    const brightnessControl: number = 1.5;
+    const brightnessControl: number = .8;
 
     const material = new THREE.ShaderMaterial({
       vertexShader: vertexShader,
@@ -49,6 +49,7 @@ export class Scene {
     //////////////// *** Cameras *** ////////////////
     this.camera = new THREE.PerspectiveCamera(75, this.sizes.width / this.sizes.height, 0.1, 100);
     this.camera.position.z = 2;
+    this.camera.position.applyAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(-15));
 
     //////////////// *** Controls *** ////////////////
     this.controls = new OrbitControls(this.camera, this.canvas);
@@ -56,7 +57,7 @@ export class Scene {
     this.controls.autoRotate = true;
 
     //////////////// *** Renderer *** ////////////////
-    this.renderer = new THREE.WebGLRenderer({ canvas: canvas });
+    this.renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true });
     this.renderer.setSize(this.sizes.width, this.sizes.height, false)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 
