@@ -56,8 +56,8 @@ The app offers two choices of $\Phi_m$:
 
 | Basis | $\Phi_m(\phi)$ | $p(\phi)$ | Shape |
 |---|---|---|---|
-| **Complex**: $Y_l^m$, states with $L_z = m\hbar$ | $e^{im\phi}$ | uniform | rings and doughnuts around $z$ |
-| **Real**: $p_x$, $d_{xy}$, $d_{z^2}$, … | $\sqrt2\cos(m\phi)$ if $m>0$<br>$1$ if $m=0$<br>$\sqrt2\sin(\lvert m\rvert\phi)$ if $m<0$ | $\Phi_m^2$ | lobes, with $\lvert m\rvert$ nodal planes through $z$ |
+| **Complex** | $e^{im\phi}$ | uniform | rings and doughnuts around $z$ |
+| **Real** | $\sqrt2\cos(m\phi)$ if $m>0$<br>$1$ if $m=0$<br>$\sqrt2\sin(\lvert m\rvert\phi)$ if $m<0$ | $\Phi_m^2$ | lobes, with $\lvert m\rvert$ nodal planes through $z$ |
 
 Energy: $E_n = -13.6\text{ eV}/n^2$ (the code uses $-13.605693$ eV). 
 
