@@ -124,21 +124,12 @@ The associated Legendre functions are defined for $m \ge 0$ as
 
 $$P_l^m(x) = (1-x^2)^{m/2}\,\frac{d^m}{dx^m}P_l(x), \qquad P_l(x) = \frac{1}{2^l\,l!}\,\frac{d^l}{dx^l}(x^2-1)^l$$
 
-$P_l^{\lvert m\rvert}(\cos\theta)$ has $l - \lvert m\rvert$ zeros, each a cone around the $z$ axis. When $l - \lvert m\rvert$ is odd, one of these zeros is at $\theta = 90°$, the $xy$-plane.
-
 The app offers two choices of $\Phi_m$:
 
 | Basis | $\Phi_m(\phi)$ | $p(\phi)$ | Shape |
 |---|---|---|---|
 | **Complex**: $Y_l^m$, states with $L_z = m\hbar$ | $e^{im\phi}$ | uniform | rings and doughnuts around $z$ |
 | **Real**: $p_x$, $d_{xy}$, $d_{z^2}$, … | $\sqrt2\cos(m\phi)$ if $m>0$<br>$1$ if $m=0$<br>$\sqrt2\sin(\lvert m\rvert\phi)$ if $m<0$ | $\Phi_m^2$ | lobes, with $\lvert m\rvert$ nodal planes through $z$ |
-
-Each real orbital combines $Y_l^{m}$ and $Y_l^{-m}$. It has the same $n$, $l$ and energy as they do, but no definite $L_z$. In both bases the states are orthonormal:
-
-$$\int \psi_{nlm}^*\,\psi_{n'l'm'}\,dV = \delta_{nn'}\,\delta_{ll'}\,\delta_{mm'}$$
-
-> **Sign convention.** Many textbooks include an extra factor $(-1)^m$, the Condon–Shortley phase. This project leaves it out so that the positive lobe of $p_x$ points along $+x$. With this choice, $Y_l^{-m} = (Y_l^m)^*$. The sign never changes $\lvert\psi\rvert^2$, only the colours.
-
 
 Energy: $E_n = -13.6\text{ eV}/n^2$ (the code uses $-13.605693$ eV). It depends only on $n$, so each level holds $n^2$ states, or $2n^2$ with spin. 
 
@@ -165,4 +156,73 @@ Here $(2m-1)!! = 1 \cdot 3 \cdot 5 \cdots (2m-1)$, and it equals 1 when $m = 0$.
 - $L_2^{(0)}(1)$: $L_0 = 1$ and $L_1 = 0$, so $2L_2 = 2\cdot 0 - 1\cdot 1$, which gives $L_2 = -0.5$.
 - $P_2^0(0.5)$: $P_0^0 = 1$ and $P_1^0 = 0.5$, so $2P_2^0 = 3 \cdot 0.5 \cdot 0.5 - 1 \cdot 1$, which gives $P_2^0 = -0.125$.
  
-In the code, these are `laguerre` and `associatedLegendre` in `src/physics/special.ts`. To avoid overflow, the factorials in the normalisation prefactors are computed as logarithms (`logFactorial`).
+In the code, these are `laguerre` and `associatedLegendre` in `src/physics/special.ts`.
+
+## How the sampler works
+
+> **In one sentence:** It uses the probability *first*, to decide where each point goes.
+
+### The idea, with three slots
+
+Suppose the electron could only be found at three distances:
+
+| r           | 1   | 2   | 3   |
+|-------------|-----|-----|-----|
+| probability | 0.2 | 0.5 | 0.3 |
+
+**1. Build the running total (once).** Lay the probabilities end to end along a line
+from 0 to 1, so each distance gets a piece as long as its probability:
+
+```
+0 ──r=1── 0.2 ──────r=2────── 0.7 ────r=3──── 1
+```
+
+This running total (0.2, 0.7, 1.0) is the **CDF**, the cumulative distribution function.
+
+**2. Pick a slot (for every point).** Draw a uniform random number `u` in [0, 1) and see
+which piece it lands in:
+
+| u    | lands in     | sample |
+|------|--------------|--------|
+| 0.15 | first piece  | r = 1  |
+| 0.43 | second piece | r = 2  |
+| 0.91 | third piece  | r = 3  |
+
+`u` is equally likely to land anywhere on the line, and r = 2 owns half of it, so r = 2
+comes out half the time, which is exactly its probability. The probability's only job
+is to set the length of each piece.
+
+### What the code does
+
+It's the same idea, with thousands of tiny pieces instead of three.
+
+**Once per orbital**, build one `TabulatedDistribution` per coordinate:
+
+- **r**: density r² · R_nl(r)², 4096 table points
+- **θ**: density P_l^|m|(cos θ)² · sin θ, 2048 table points
+- **φ**: density Φ_m(φ)² in the real basis with m ≠ 0. Otherwise φ is uniform and
+  needs no table.
+
+To build each table, evaluate the density on an even grid, keep a running total
+(trapezoid rule), then divide by the last value so the total ends at exactly 1.
+
+**For each of the N points:**
+
+1. Draw `u` and find which piece it lands in. That gives **r**.
+2. Draw another `u` to get **θ**.
+3. Draw another `u` to get **φ**.
+4. Convert to x, y, z and plot.
+
+Nothing is calculated after a point is made, and nothing is thrown away: N draws give
+N dots.
+
+### Finding the piece: binary search + interpolation
+
+`quantile(u)` does the lookup:
+
+- **Binary search** finds the two neighbouring table entries where
+  `cdf[lo] < u ≤ cdf[hi]`. The running total only ever goes up, so each check rules
+  out half the table. That's 12 checks for 4096 entries.
+- **Linear interpolation** places the sample *between* those two grid points, in
+  proportion to where `u` falls between `cdf[lo]` and `cdf[hi]`. Without it, every
+  sample would snap to a grid point and the cloud would show visible layers.
