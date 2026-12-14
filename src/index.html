@@ -13,7 +13,7 @@
             <canvas class="webgl"></canvas>
             <p class="hint">Drag to orbit · Scroll to zoom</p>
         </div>
-        <aside class="right">
+        <aside class="right" id="controls">
             <h1>Control Panel</h1>
             <section>
                 <h2>Quantum numbers</h2>
@@ -34,12 +34,12 @@
             <section>
                 <h2>Display</h2>
                 <label>Points <output id="point-count-value"></output>
-                    <input id="point-count" type="range" min="10000" max="300000" step="10000" />
+                    <input id="point-count" type="range" min="10000" max="200000" step="10000" value="60000" />
                 </label>
-                <label>Point size
-                    <input id="point-size" type="range" min="0.5" max="3" step="0.2" value="1" />
+                <label>Point size <output id="point-size-value"></output>
+                    <input id="point-size" type="range" min="0.5" max="3" step="0.1" value="1" />
                 </label>
-                <label>Brightness
+                <label>Brightness <output id="brightness-value"></output>
                     <input id="brightness" type="range" min="0.3" max="2" step="0.05" value="1" />
                 </label>
                 <label><input id="auto-rotate" type="checkbox" checked /> Auto-rotate</label>

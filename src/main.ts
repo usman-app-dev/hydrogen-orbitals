@@ -1,3 +1,4 @@
-import { Scene } from "./scene/scene";
+import { Scene } from './scene/scene';
+import { initControls } from './ui/controls';
 
-new Scene();
+initControls(new Scene());

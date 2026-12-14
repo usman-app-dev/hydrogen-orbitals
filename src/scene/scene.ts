@@ -4,6 +4,20 @@ import { generateOrbitals, mulberry32 } from '../physics/sampling';
 import vertexShader from '../shaders/vertex.glsl';
 import fragmentShader from '../shaders/fragment.glsl';
 
+export interface Settings {
+  n: number;
+  l: number;
+  m: number;
+  basis: 'real' | 'complex';
+  count: number;
+  pointSize: number;
+  brightness: number;
+  autoRotate: boolean;
+}
+
+const BASE_SIZE = 3.5;
+const BASE_BRIGHTNESS = 0.36;
+
 export class Scene {
 
   private readonly container: HTMLElement;
@@ -13,6 +27,13 @@ export class Scene {
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly controls: OrbitControls;
+  private readonly points: THREE.Points;
+  private readonly uniforms = {
+    uSize: { value: BASE_SIZE },
+    uBrightness: { value: BASE_BRIGHTNESS },
+    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+  };
+  private orbitalKey = '';
 
   constructor() {
     const canvas = document.querySelector<HTMLCanvasElement>('canvas.webgl');
@@ -25,26 +46,18 @@ export class Scene {
 
     this.scene = new THREE.Scene()
 
-    const dotCount = 120000
-    const bufferGeometry = new THREE.BufferGeometry();
-    const { positions, colors } = generateOrbitals(3, 2, 0, 'real', dotCount, mulberry32(7));
-    bufferGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    bufferGeometry.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
-
-    const brightnessControl: number = .8;
-
+    // Geometry is filled in by update().
     const material = new THREE.ShaderMaterial({
       vertexShader: vertexShader,
       fragmentShader: fragmentShader,
-      uniforms: { uSize: { value: 3.5 }, uBrightness: { value: 0.45 * Math.sqrt(60000 / dotCount) * brightnessControl }, uPixelRatio: { value: Math.min(window.devicePixelRatio, 2)} },
+      uniforms: this.uniforms,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
 
-    const mesh = new THREE.Points(bufferGeometry, material);
-
-    this.scene.add(mesh);
+    this.points = new THREE.Points(new THREE.BufferGeometry(), material);
+    this.scene.add(this.points);
 
     //////////////// *** Cameras *** ////////////////
     this.camera = new THREE.PerspectiveCamera(75, this.sizes.width / this.sizes.height, 0.1, 100);
@@ -54,7 +67,6 @@ export class Scene {
     //////////////// *** Controls *** ////////////////
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
-    this.controls.autoRotate = true;
 
     //////////////// *** Renderer *** ////////////////
     this.renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true });
@@ -64,6 +76,24 @@ export class Scene {
     // window.addEventListener('resize', this.onResize);
     new ResizeObserver(this.onResize).observe(this.container);
     this.tick();
+  }
+
+  //////////////// *** Settings *** ////////////////
+  /** Applies settings. Points are only resampled when the orbital or point count changes. */
+  public update(s: Settings): void {
+    const key = [s.n, s.l, s.m, s.basis, s.count].join();
+    if (key !== this.orbitalKey) {
+      this.orbitalKey = key;
+      const { positions, colors } = generateOrbitals(s.n, s.l, s.m, s.basis, s.count, mulberry32(7));
+      this.points.geometry.dispose();
+      this.points.geometry = new THREE.BufferGeometry()
+        .setAttribute('position', new THREE.BufferAttribute(positions, 3))
+        .setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+    }
+
+    this.uniforms.uSize.value = BASE_SIZE * s.pointSize;
+    this.uniforms.uBrightness.value = BASE_BRIGHTNESS * Math.sqrt(60000 / s.count) * s.brightness;
+    this.controls.autoRotate = s.autoRotate;
   }
 
   //////////////// *** Resize *** ////////////////
