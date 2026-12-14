@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { generateOrbitals, mulberry32 } from '../physics/sampling';
+import vertexShader from '../shaders/vertex.glsl';
+import fragmentShader from '../shaders/fragment.glsl';
 
 export class Scene {
 
@@ -23,15 +25,22 @@ export class Scene {
 
     this.scene = new THREE.Scene()
 
+    const dotCount = 30000
     const bufferGeometry = new THREE.BufferGeometry();
-    const { positions, colors } = generateOrbitals(2, 1, 0, 'complex', 30000, mulberry32(7));
+    const { positions, colors } = generateOrbitals(2, 1, 0, 'complex', dotCount, mulberry32(7));
     bufferGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    bufferGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    bufferGeometry.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
 
-    const material = new THREE.PointsMaterial({ vertexColors: true, size: 0.005 });
-    material.transparent = true;
-    material.depthWrite = false;
-    material.blending = THREE.AdditiveBlending;
+    const brightnessControl: number = 1.5;
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: vertexShader,
+      fragmentShader: fragmentShader,
+      uniforms: { uSize: { value: 3.5 }, uBrightness: { value: 0.45 * Math.sqrt(60000 / dotCount) * brightnessControl }, uPixelRatio: { value: Math.min(window.devicePixelRatio, 2)} },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
 
     const mesh = new THREE.Points(bufferGeometry, material);
 
