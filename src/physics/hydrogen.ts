@@ -1,8 +1,8 @@
-import { laguerre } from "./special-functions";
+import { associatedLegendre, laguerre } from "./special-functions";
 
 export function radialWavefunction(n: number, l: number, r: number, a_0 = 1): number {
   const rho: number = 2 * r / (n * a_0);
-  const prefactor: number = Math.sqrt((2 / (n * a_0) ** 3) * (factorial(n - l - 1)) / (2 * n * factorial(n + 1)));
+  const prefactor: number = Math.sqrt(((2 / (n * a_0)) ** 3) * (factorial(n - l - 1)) / (2 * n * factorial(n + l)));
   const radial: number = prefactor * Math.exp(- rho / 2) * (rho ** l) * laguerre(n - l - 1, 2 * l + 1, rho);
   return radial;
 }
@@ -18,8 +18,22 @@ function factorial(n: number): number {
   return result;
 }
 
-export function radialProbability(n: number, l: number, r: number): number {
-  return (r ** 2) * radialWavefunction(n, l, r) ** 2;
+export function radialFactor(n: number, l: number, r: number): number {
+  return radialWavefunction(n, l, r);
+}
+
+export function polarFactor(l: number, m: number, x: number): number {
+  return (associatedLegendre(l, m, x));
+}
+
+export function azimuthalFactor(basis: 'complex' | 'real', m: number, phi: number): number {
+  if (basis === 'complex' || m === 0) return 1;
+
+  if (m > 0) {
+    return Math.cos(m * phi);
+  } else {
+    return Math.sin(Math.abs(m) * phi);
+  }
 }
 
 // Expectation of r for a general state.
@@ -32,7 +46,7 @@ export function meanRadius(n: number, l: number, a_0 = 1): number {
 export function energy(n: number): number { return -13.605693 / (n ** 2)}
 
 // A radius beyond which the probability is negligible (below about 10⁻⁸ of the peak)
-export function radialExtent(n: number, a_0: number): number {return 2 * n * (n + 6) * a_0}
+export function radialExtent(n: number, a_0 = 1): number {return 2 * n * (n + 6) * a_0}
 
 export function isValid(n: number, l: number, m: number): boolean {
   if (!(Number.isInteger(n) && n > 0)) return false;

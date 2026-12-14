@@ -1,3 +1,5 @@
+import { radialExtent, radialFactor, polarFactor, azimuthalFactor, isValid } from "./hydrogen";
+
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -7,6 +9,31 @@ export function mulberry32(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+export function generateOrbitals(n: number, l: number, m: number, basis: 'real' | 'complex' = 'complex', dotCount: number, randomGenerator: () => number): Float32Array {
+  if (!isValid(n, l, m)) throw new Error('Invalid quantum numbers');
+  const points = new Float32Array(dotCount * 3);
+  const radial_distribution = new TabulatedDistribution(0, radialExtent(n), 4096, r => (r ** 2) * radialFactor(n, l, r) ** 2);
+  const polar_distribution = new TabulatedDistribution(0, Math.PI, 2048, theta => (polarFactor(l, Math.abs(m), Math.cos(theta)) ** 2) * Math.sin(theta) );
+  const azimuthal_distribution = new TabulatedDistribution(0, 2 * Math.PI, 2048, phi => azimuthalFactor(basis, m, phi) ** 2);
+
+  for (let i = 0; i < dotCount * 3; i += 3) {
+    const r = radial_distribution.quantile(randomGenerator());
+    const theta = polar_distribution.quantile(randomGenerator());
+    const phi = azimuthal_distribution.quantile(randomGenerator());
+
+    const x = r * Math.sin(theta) * Math.cos(phi);
+    const y = r * Math.sin(theta) * Math.sin(phi);
+    const z = r * Math.cos(theta);
+
+    points[i] = x;
+    points[i + 1] = z;
+    points[i + 2] = -y;
+  }
+
+  const extent =  radial_distribution.quantile(0.995)
+  return points.map(x => x / extent);
 }
 
 export class TabulatedDistribution {
