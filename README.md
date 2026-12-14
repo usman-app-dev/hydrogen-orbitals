@@ -160,7 +160,7 @@ In the code, these are `laguerre` and `associatedLegendre` in `src/physics/speci
 
 ## How the sampler works
 
-> **In one sentence:** It uses the probability *first*, to decide where each point goes.
+> It uses the probability *first*, to decide where each point goes.
 
 ### The idea, with three slots
 
@@ -213,16 +213,14 @@ To build each table, evaluate the density on an even grid, keep a running total
 3. Draw another `u` to get **φ**.
 4. Convert to x, y, z and plot.
 
-Nothing is calculated after a point is made, and nothing is thrown away: N draws give
-N dots.
+N draws give N dots.
 
 ### Finding the piece: binary search + interpolation
 
 `quantile(u)` does the lookup:
 
 - **Binary search** finds the two neighbouring table entries where
-  `cdf[lo] < u ≤ cdf[hi]`. The running total only ever goes up, so each check rules
-  out half the table. That's 12 checks for 4096 entries.
+  `cdf[lo] < u ≤ cdf[hi]`. The running total only ever goes up.
 - **Linear interpolation** places the sample *between* those two grid points, in
   proportion to where `u` falls between `cdf[lo]` and `cdf[hi]`. Without it, every
   sample would snap to a grid point and the cloud would show visible layers.

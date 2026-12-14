@@ -31,7 +31,7 @@ export function meanRadius(n: number, l: number, a_0 = 1): number {
 // Energy in eV.
 export function energy(n: number): number { return -13.605693 / (n ** 2)}
 
-// TODO: A radius beyond which the probability is negligible (below about 10⁻⁸ of the peak)
+// A radius beyond which the probability is negligible (below about 10⁻⁸ of the peak)
 export function radialExtent(n: number, a_0: number): number {return 2 * n * (n + 6) * a_0}
 
 export function isValid(n: number, l: number, m: number): boolean {
