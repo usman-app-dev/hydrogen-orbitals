@@ -1,6 +1,6 @@
 # Hydrogen Orbitals
 
-A Three.js viewer that shows where the electron in a hydrogen atom is likely to be, for any state $n, l, m$.
+A Three.js application that shows where the electron in a hydrogen atom is likely to be, for any state $n, l, m$.
 
 The orbital is drawn as a cloud of points. Each point is a random position drawn with probability density $\lvert\psi\rvert^2$ (the Born rule). Think of each dot as one measurement of the electron's position, taken on a fresh atom prepared in the same state. Dots are dense where the electron is likely to be and sparse where it is not.
 
