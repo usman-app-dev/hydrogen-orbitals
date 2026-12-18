@@ -2,8 +2,6 @@
 
 A Three.js viewer that shows where the electron in a hydrogen atom is likely to be, for any state $n, l, m$.
 
-## What you are looking at
-
 The orbital is drawn as a cloud of points. Each point is a random position drawn with probability density $\lvert\psi\rvert^2$ (the Born rule). Think of each dot as one measurement of the electron's position, taken on a fresh atom prepared in the same state. Dots are dense where the electron is likely to be and sparse where it is not.
 
 - **Nodes draw themselves.** $\psi = 0$ on a node, so no points land there and it appears as a gap.
@@ -14,7 +12,7 @@ The orbital is drawn as a cloud of points. Each point is a random position drawn
 - Real basis: orange where $\psi > 0$, blue where $\psi < 0$.
 - Complex basis: the hue is the phase of $\psi$, which goes $m$ times around the colour wheel as you circle the $z$ axis.
 
-## How the points are generated
+## Point Generation
 
 In spherical coordinates the volume element is $dV = r^2\sin\theta\,dr\,d\theta\,d\phi$. So the probability density over $(r, \theta, \phi)$ is $\lvert\psi\rvert^2 r^2\sin\theta$, and for hydrogen it splits into three independent factors:
 
@@ -79,18 +77,11 @@ $$(l-m)\,P_l^m(x) = (2l-1)\,x\,P_{l-1}^m(x) - (l+m-1)\,P_{l-2}^m(x)$$
  
 Here $(2m-1)!! = 1 \cdot 3 \cdot 5 \cdots (2m-1)$, and it equals 1 when $m = 0$. The starting value has no $(-1)^m$, which matches the sign convention above.
  
-**Worked examples**
- 
-- $L_2^{(0)}(1)$: $L_0 = 1$ and $L_1 = 0$, so $2L_2 = 2\cdot 0 - 1\cdot 1$, which gives $L_2 = -0.5$.
-- $P_2^0(0.5)$: $P_0^0 = 1$ and $P_1^0 = 0.5$, so $2P_2^0 = 3 \cdot 0.5 \cdot 0.5 - 1 \cdot 1$, which gives $P_2^0 = -0.125$.
- 
 In the code, these are `laguerre` and `associatedLegendre` in `src/physics/special.ts`.
 
-## How the sampler works
+## The sampler
 
 > It uses the probability *first*, to decide where each point goes.
-
-### The idea, with three slots
 
 Suppose the electron could only be found at three distances:
 
@@ -120,9 +111,7 @@ which piece it lands in:
 comes out half the time, which is exactly its probability. The probability's only job
 is to set the length of each piece.
 
-### What the code does
-
-It's the same idea, with thousands of tiny pieces instead of three.
+For this project, it's the same idea, with thousands of tiny pieces instead of three.
 
 **Once per orbital**, build one `TabulatedDistribution` per coordinate:
 
@@ -143,7 +132,7 @@ To build each table, evaluate the density on an even grid, keep a running total
 
 N draws give N dots.
 
-### Finding the piece: binary search + interpolation
+### The Lookup: binary search + interpolation
 
 `quantile(u)` does the lookup:
 
